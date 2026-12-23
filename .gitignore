@@ -37,3 +37,11 @@ Thumbs.db
 
 # Videos
 /client/src/assets/videos
+
+# Private development inputs
+.env.*
+!.env.example
+.venv/
+**/uploads/
+*.pem
+*.key

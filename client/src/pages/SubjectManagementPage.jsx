@@ -6,7 +6,7 @@ import { useAuth } from '../App';
 import { useDepartment } from '../context/DepartmentContext';
 import * as XLSX from 'xlsx'; // For Excel export
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 const SUBJECT_TYPES_CONFIG = [
     { value: 'Common', label: 'Common Subjects' },
     { value: 'DLO', label: 'Department Level Optional (DLO)' },

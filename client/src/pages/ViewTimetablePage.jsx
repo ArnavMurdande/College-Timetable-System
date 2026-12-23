@@ -8,7 +8,7 @@ import TimetableGrid from '../components/TimetableGrid';
 import { jsPDF } from "jspdf";
 import html2canvas from 'html2canvas';
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 
 const YEARS = [
     { value: 1, label: 'FE (First Year)' }, { value: 2, label: 'SE (Second Year)' },

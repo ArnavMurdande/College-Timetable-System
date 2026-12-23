@@ -7,7 +7,7 @@ import { useDepartment } from '../context/DepartmentContext';
 import Papa from 'papaparse';
 import * as XLSX from 'xlsx'; // Added for Excel export
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 const ROOM_CATEGORIES = ['Lecture', 'Lab', 'Auditorium Hall']; // Keep in sync with backend
 
 function RoomManagementPage() {

@@ -6,7 +6,7 @@ import { useDepartment } from '../context/DepartmentContext'; // Assuming this c
 import * as XLSX from 'xlsx';
 // import { toast } from 'react-toastify'; // Assuming you use react-toastify for notifications
 
-const API_BASE_URL = 'http://localhost:5001/api'; // Ensure this matches your backend
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api'; // Ensure this matches your backend
 
 const YEARS_FOR_FILTER_AND_ENTRY = [
     { value: 1, label: 'FE (First Year)' }, { value: 2, label: 'SE (Second Year)' },

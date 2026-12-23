@@ -2,14 +2,16 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import dypatilLogo from '../assets/images/dy-patil-logo.png'; 
+import dypatilLogo from '../assets/images/dy-patil-logo.png';
 import { useAuth } from '../App';
-import axios from 'axios'; 
+import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:5001/api'; 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 
+// --- MODIFIED: Added MASTER_ADMIN role ---
 const ROLES = {
     ADMIN: 'Admin',
+    MASTER_ADMIN: 'MASTER_ADMIN', // <-- ADDED THIS LINE
     FACULTY: 'Faculty',
     USER: 'User',
     LOGGED_OUT: null,
@@ -32,21 +34,23 @@ function Navbar() {
 
   const navigate = useNavigate();
 
+  // --- MODIFIED: Added Institution Management and updated roles ---
   const navLinksConfig = [
-    { name: "Home", path: "/", roles: [ROLES.ADMIN, ROLES.FACULTY, ROLES.USER, ROLES.LOGGED_OUT], type: 'base' },
-    { name: "Modules", path: "/modules", roles: [ROLES.ADMIN, ROLES.FACULTY, ROLES.LOGGED_OUT], type: 'base', requiresLogin: true },
+    { name: "Home", path: "/", roles: [ROLES.ADMIN, ROLES.MASTER_ADMIN, ROLES.FACULTY, ROLES.USER, ROLES.LOGGED_OUT], type: 'base' },
+    { name: "Modules", path: "/modules", roles: [ROLES.ADMIN, ROLES.MASTER_ADMIN, ROLES.FACULTY, ROLES.LOGGED_OUT], type: 'base', requiresLogin: true },
     { name: "Modules", path: "/dashboard", roles: [ROLES.USER], type: 'base', requiresLogin: true }, 
-    { name: "Admin Panel", path: "/admin", roles: [ROLES.ADMIN], type: 'extra' }, 
-    { name: "Manage Profile", path: "/profile/manage", roles: [ROLES.ADMIN, ROLES.FACULTY, ROLES.USER], type: 'extra' },
+    { name: "Admin Panel", path: "/admin", roles: [ROLES.ADMIN, ROLES.MASTER_ADMIN], type: 'extra' }, // <-- UPDATED ROLES
+    { name: "Institution Management", path: "/institution-management", roles: [ROLES.MASTER_ADMIN], type: 'extra' }, // <-- ADDED THIS LINE
+    { name: "Manage Profile", path: "/profile/manage", roles: [ROLES.ADMIN, ROLES.MASTER_ADMIN, ROLES.FACULTY, ROLES.USER], type: 'extra' }, // <-- UPDATED ROLES
   ];
 
   const getVisibleLinks = (context) => {
     const currentRole = isLoggedIn ? userInfo?.role : ROLES.LOGGED_OUT;
     return navLinksConfig.filter(link => {
         if (!link.roles.includes(currentRole)) return false;
-        if (context === 'hamburger_main') return link.type === 'base'; 
-        if (context === 'profile_dropdown_desktop') return link.type === 'extra'; 
-        if (context === 'hamburger_extras_mobile' && isLoggedIn) return link.type === 'extra'; 
+        if (context === 'hamburger_main') return link.type === 'base';
+        if (context === 'profile_dropdown_desktop') return link.type === 'extra';
+        if (context === 'hamburger_extras_mobile' && isLoggedIn) return link.type === 'extra';
         return false;
     });
   };
@@ -113,7 +117,7 @@ function Navbar() {
                 // console.log("Navbar: New unread reminders detected. Setting hasUnreadReminders to true.");
                 setHasUnreadReminders(true);
             } else if (newTop5Reminders.length === 0 && prevUpcomingReminders.length > 0) {
-                 setHasUnreadReminders(false);
+                setHasUnreadReminders(false);
             }
             return newTop5Reminders;
         });
@@ -261,7 +265,7 @@ function Navbar() {
                         ))}
                         <button onClick={onLogoutClick} className={dropdownButtonClass}>Logout</button>
                     </div>
-                 )}
+                  )}
               </div>
             ) : (
               <NavLink to="/login-signup" className="hidden md:inline-block px-3 py-2 sm:px-4 sm:py-2.5 rounded-md text-sm sm:text-base font-medium hover:bg-white/20 transition-colors" onClick={() => onLinkClick("/login-signup")}>
@@ -281,25 +285,25 @@ function Navbar() {
       {isHamburgerMenuOpen && (
         <div ref={hamburgerDropdownRef} className="absolute right-4 sm:right-6 lg:right-8 mt-1 w-64 sm:w-72 max-w-[90vw] rounded-md shadow-lg py-2 bg-white dark:bg-gray-800 ring-1 ring-black ring-opacity-5 focus:outline-none z-50 origin-top-right animate-scaleIn">
           <div className="px-2 space-y-1"> 
-              {hamburgerMainLinks.map((link) => (
-                <NavLink
-                    key={`${link.path}-${link.requiresLogin ? 'loginreq' : 'no'}`}
-                    to={link.path}
-                    className={dropdownLinkClass}
-                    onClick={(e) => { if (!onLinkClick(link.path, link.requiresLogin)) e.preventDefault(); }}
-                >
-                  {link.name}
-                </NavLink>
-              ))}
+            {hamburgerMainLinks.map((link) => (
+              <NavLink
+                  key={`${link.path}-${link.requiresLogin ? 'loginreq' : 'no'}`}
+                  to={link.path}
+                  className={dropdownLinkClass}
+                  onClick={(e) => { if (!onLinkClick(link.path, link.requiresLogin)) e.preventDefault(); }}
+              >
+                {link.name}
+              </NavLink>
+            ))}
           </div>
 
           {isLoggedIn && (
             <div className="md:hidden pt-2 pb-1 mt-2 border-t border-gray-200 dark:border-gray-700 px-2 space-y-1">
-                {hamburgerMobileExtras.map(link => (
-                    <NavLink key={link.path + "-mobile-extra"} to={link.path} className={dropdownLinkClass} onClick={() => onLinkClick(link.path, link.requiresLogin)}>
-                        {link.name}
-                    </NavLink>
-                ))}
+              {hamburgerMobileExtras.map(link => (
+                  <NavLink key={link.path + "-mobile-extra"} to={link.path} className={dropdownLinkClass} onClick={() => onLinkClick(link.path, link.requiresLogin)}>
+                      {link.name}
+                  </NavLink>
+              ))}
             </div>
           )}
           

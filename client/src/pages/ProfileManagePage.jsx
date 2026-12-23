@@ -5,7 +5,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { useAuth } from '../App'; // Import the useAuth hook
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 
 function ProfileManagePage() {
   // Get user info from context
@@ -180,4 +180,3 @@ function ProfileManagePage() {
 }
 
 export default ProfileManagePage;
-

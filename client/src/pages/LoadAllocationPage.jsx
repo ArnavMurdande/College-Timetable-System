@@ -5,7 +5,7 @@ import { useAuth } from '../App';
 import { useDepartment } from '../context/DepartmentContext';
 import * as XLSX from 'xlsx';
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 
 const YEARS = [
     { value: 1, label: 'FE (First Year)' }, { value: 2, label: 'SE (Second Year)' },

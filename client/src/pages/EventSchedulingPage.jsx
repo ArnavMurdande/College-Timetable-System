@@ -5,7 +5,7 @@ import axios from 'axios';
 import { useAuth } from '../App';
 import { useDepartment } from '../context/DepartmentContext';
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 const DAYS_OF_WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const EVENT_FREQUENCIES = [{ value: 'ONCE', label: 'One-Time Event' }, { value: 'WEEKLY', label: 'Weekly Recurring' }];
 

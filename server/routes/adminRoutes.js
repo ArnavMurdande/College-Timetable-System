@@ -2,47 +2,122 @@
 
 import express from 'express';
 import { PrismaClient, UserRole } from '@prisma/client';
-import { protect, authorize } from '../middleware/authMiddleware.js';
+import { protect, admin, masterAdmin } from '../middleware/authMiddleware.js'; // Using new role-specific middleware
 
 const prisma = new PrismaClient();
 const router = express.Router();
 
-// Middleware for all admin routes
+// Apply protect middleware to all admin routes
 router.use(protect);
-router.use(authorize(UserRole.Admin));
 
-// GET All Users
-router.get('/users', async (req, res, next) => {
+/**
+ * @desc    Get all users for management purposes (for Institution Management page)
+ * @route   GET /api/admin/users
+ * @access  Private/MASTER_ADMIN
+ */
+router.get('/users', masterAdmin, async (req, res, next) => {
   try {
-    const onlyPending = req.query.pending === 'true';
-    const whereClause = onlyPending ? { role: UserRole.User, isPending: true } : {};
     const users = await prisma.user.findMany({
-      where: whereClause,
-      select: { id: true, email: true, role: true, isPending: true, createdAt: true, updatedAt: true },
-      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        email: true,
+        // REMOVED 'name' FIELD as it does not exist on the User model
+        role: true,
+        isPending: true,
+        institution: {
+          select: {
+            name: true,
+          },
+        },
+      },
+      orderBy: {
+        email: 'asc',
+      },
     });
+
+    // Frontend will create a display name from the email if 'name' is missing
     res.status(200).json(users);
   } catch (error) {
-    console.error("Admin Get Users Error:", error);
+    console.error('Error fetching all users:', error);
     next(error);
   }
 });
 
-// UPDATE User Role
-router.put('/users/:userId/role', async (req, res, next) => {
+/**
+ * @desc    Assign a user as an Admin to a specific institution
+ * @route   PUT /api/admin/users/:userId/assign-admin
+ * @access  Private/MASTER_ADMIN
+ */
+router.put('/users/:userId/assign-admin', masterAdmin, async (req, res, next) => {
+  const { userId } = req.params;
+  const { institutionId } = req.body;
+
+  if (!institutionId) {
+    return res.status(400).json({ message: 'Institution ID is required' });
+  }
+
+  try {
+    const userIdInt = parseInt(userId, 10);
+    const institutionIdInt = parseInt(institutionId, 10);
+
+    if (isNaN(userIdInt) || isNaN(institutionIdInt)) {
+        return res.status(400).json({ message: 'Invalid User or Institution ID format' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userIdInt } });
+    const institution = await prisma.institution.findUnique({ where: { id: institutionIdInt } });
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (!institution) return res.status(404).json({ message: 'Institution not found' });
+
+    const updatedUser = await prisma.user.update({
+      where: { id: userIdInt },
+      data: {
+        role: UserRole.Admin,
+        isPending: false,
+        institutionId: institutionIdInt,
+      },
+    });
+
+    res.status(200).json({
+      message: 'User successfully assigned as Admin',
+      user: {
+        id: updatedUser.id,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        institutionId: updatedUser.institutionId,
+      },
+    });
+  } catch (error) {
+    console.error('Error assigning admin:', error);
+    next(error);
+  }
+});
+
+// --- Routes from your original AdminPage ---
+// These are now also protected by masterAdmin for full control
+
+/**
+ * @desc    Approve or change a user's role
+ * @route   PUT /api/admin/users/:userId/role
+ * @access  Private/MASTER_ADMIN
+ */
+router.put('/users/:userId/role', masterAdmin, async (req, res, next) => {
   const { userId } = req.params;
   const { role } = req.body;
   const targetUserId = parseInt(userId);
 
-  if (isNaN(targetUserId)) return res.status(400).json({ message: 'Invalid user ID format.' });
-  if (!role || !Object.values(UserRole).includes(role)) return res.status(400).json({ message: `Invalid role provided. Must be one of: ${Object.values(UserRole).join(', ')}` });
-  if (targetUserId === req.user.id) return res.status(400).json({ message: 'Admins cannot change their own role via this endpoint.' });
+  if (isNaN(targetUserId)) return res.status(400).json({ message: 'Invalid user ID.' });
+  if (!role || !Object.values(UserRole).includes(role)) return res.status(400).json({ message: `Invalid role. Must be one of: ${Object.values(UserRole).join(', ')}` });
+  if (targetUserId === req.user.id) return res.status(400).json({ message: 'Cannot change your own role here.' });
 
   try {
     const userToUpdate = await prisma.user.findUnique({ where: { id: targetUserId } });
     if (!userToUpdate) return res.status(404).json({ message: 'User not found.' });
 
-    const newPendingStatus = (role === UserRole.Admin || role === UserRole.Faculty) ? false : true;
+    // Auto-approve if making Admin or Faculty
+    const newPendingStatus = (role === 'Admin' || role === 'Faculty' || role === 'MASTER_ADMIN') ? false : userToUpdate.isPending;
+
     const updatedUser = await prisma.user.update({
       where: { id: targetUserId },
       data: { role: role, isPending: newPendingStatus },
@@ -55,53 +130,25 @@ router.put('/users/:userId/role', async (req, res, next) => {
   }
 });
 
-// --- **ADDED:** DELETE User ---
-// Path: DELETE /api/admin/users/:userId
-router.delete('/users/:userId', async (req, res, next) => {
+/**
+ * @desc    Delete a user
+ * @route   DELETE /api/admin/users/:userId
+ * @access  Private/MASTER_ADMIN
+ */
+router.delete('/users/:userId', masterAdmin, async (req, res, next) => {
     const { userId } = req.params;
     const targetUserId = parseInt(userId);
-    const requestingAdminId = req.user.id; // ID of the admin making the request
 
-    // --- Input Validation ---
-    if (isNaN(targetUserId)) {
-        return res.status(400).json({ message: 'Invalid user ID format.' });
-    }
-
-    // --- Prevent Admin Self-Deletion ---
-    if (targetUserId === requestingAdminId) {
-        return res.status(400).json({ message: 'Admins cannot delete their own account.' });
-    }
+    if (isNaN(targetUserId)) return res.status(400).json({ message: 'Invalid user ID format.' });
+    if (targetUserId === req.user.id) return res.status(400).json({ message: 'You cannot delete your own account.' });
 
     try {
-        // --- Check if user exists before attempting delete ---
-        const userToDelete = await prisma.user.findUnique({
-            where: { id: targetUserId },
-            // Include related Faculty to check if we need to delete that too (if applicable)
-            // If the relation is set to Cascade, Prisma handles it. If not, manual deletion might be needed.
-            // include: { faculty: true }
-        });
-
-        if (!userToDelete) {
-            return res.status(404).json({ message: 'User not found.' });
-        }
-
-        // --- Perform Deletion ---
-        // Prisma will handle cascading deletes based on schema relations (e.g., deleting related Faculty if onDelete: Cascade is set)
-        await prisma.user.delete({
-            where: { id: targetUserId },
-        });
-
+        await prisma.user.delete({ where: { id: targetUserId } });
         res.status(200).json({ message: `User ID ${targetUserId} deleted successfully.` });
-
     } catch (error) {
-        console.error("Admin Delete User Error:", error);
-        // Handle specific Prisma errors if needed (e.g., P2025 if somehow user disappeared between check and delete)
-        if (error.code === 'P2025') {
-             return res.status(404).json({ message: 'User not found.' });
-        }
+        if (error.code === 'P2025') return res.status(404).json({ message: 'User not found.' });
         next(error);
     }
 });
-
 
 export default router;

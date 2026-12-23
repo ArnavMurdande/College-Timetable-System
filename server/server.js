@@ -22,6 +22,7 @@ import loadAllocationRoutes from './routes/loadAllocationRoutes.js';
 import loadCalculationRoutes from './routes/loadCalculationRoutes.js';
 import timetableRoutes from './routes/timetableRoutes.js';
 import eventRoutes from './routes/eventRoutes.js'; // <-- ADDED: Import event routes
+import institutionRoutes from './routes/institutionRoutes.js';
 
 // --- Initial Setup ---
 dotenv.config();
@@ -57,6 +58,7 @@ app.use('/api/load-allocations', loadAllocationRoutes);
 app.use('/api/load-calculation', loadCalculationRoutes);
 app.use('/api/timetable', timetableRoutes);
 app.use('/api/events', eventRoutes); // <-- ADDED: Mount event routes
+app.use('/api/institutions', institutionRoutes);
 
 // --- Global Error Handler Middleware ---
 app.use((err, req, res, next) => {

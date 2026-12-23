@@ -23,7 +23,7 @@ import facultyWise from '../assets/images/FacultyWise.png';
 import classroomWise from '../assets/images/ClassroomWise.png';
 
 // --- Import Video ---
-import howItWorksVideoFile from '../assets/videos/How to use ScheduleWise.mp4';
+const howItWorksVideoFile = import.meta.env.VITE_DEMO_VIDEO_URL;
 
 const carouselImages = [
   { src: aDivOutput, alt: "Timetable A Division Output" },
@@ -294,18 +294,15 @@ function LandingPage() {
           <h2 className={`text-3xl md:text-4xl font-bold mb-12 md:mb-16 ${howItWorksInView ? 'animate-fadeInUp' : 'opacity-0'}`}>
             How It Works
           </h2>
-          <div className={`mb-10 ${howItWorksInView ? 'animate-fadeInUp delay-100' : 'opacity-0'}`}>
-            <div className="w-full max-w-3xl mx-auto">
-              {/* Use placeholder for video if actual file isn't available */}
-              <video controls className="rounded-xl shadow-xl w-full h-auto aspect-video" poster="https://placehold.co/1280x720/A5B4FC/1E293B?text=Video+Preview">
-                  <source src={typeof howItWorksVideoFile === 'string' && howItWorksVideoFile.startsWith('../assets') ? '#' : howItWorksVideoFile} type="video/mp4" />
-                  Your browser does not support the video tag. Consider providing a direct URL or ensuring the asset is bundled.
-              </video>
-            </div>
-          </div>
-          <p className={`text-lg md:text-xl max-w-prose mx-auto ${howItWorksInView ? 'animate-fadeInUp delay-200' : 'opacity-0'} ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'}`}>
-            Watch this short video to see how ScheduleWise simplifies timetable creation, subject load allocation, and dynamic scheduling. Get started in minutes!
-          </p>
+          {howItWorksVideoFile ? (
+            <video controls className="rounded-xl shadow-xl w-full max-w-3xl mx-auto aspect-video" src={howItWorksVideoFile}>
+              Your browser does not support the video tag.
+            </video>
+          ) : (
+            <p className="text-lg max-w-prose mx-auto">
+              Set up departments and subjects, assign faculty and rooms, then generate and review your timetable.
+            </p>
+          )}
         </div>
       </section>
 
